@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Designed for older visitors: large type, high contrast (all text ≥ 7:1 where
+ * possible, never below 4.5:1), large targets and a very visible focus ring.
+ */
+@theme {
+  --color-ink: #111827;
+  --color-muted: #374151;
+  --color-line: #6b7280;
+  --color-paper: #ffffff;
+  --color-canvas: #f6f5f1;
+  --color-brand: #0b5e4f;
+  --color-brand-dark: #07463b;
+  --color-brand-soft: #e3f1ed;
+  --color-danger: #9b1c1c;
+  --color-danger-soft: #fdecec;
+  --color-warn: #6b4100;
+  --color-warn-soft: #fff3d1;
+  --color-focus: #1d4ed8;
+  --font-sans: "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  font-size: 112.5%; /* 18px base */
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 50;
+  background: var(--color-ink);
+  color: #fff;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

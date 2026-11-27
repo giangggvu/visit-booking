@@ -1,0 +1,177 @@
+// Hẹn Thăm — data model.
+// All timestamps are stored in UTC. The facility time zone (Asia/Ho_Chi_Minh by
+// default) is only used to turn local opening hours into UTC slot times and to
+// display times to people.
+// Deliberately no health information about residents is stored anywhere.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  FAMILY
+  STAFF
+}
+
+enum LinkStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum BookingStatus {
+  BOOKED
+  CANCELLED
+  CHECKED_IN
+  NO_SHOW
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  role         Role     @default(FAMILY)
+  createdAt    DateTime @default(now())
+
+  sessions      Session[]
+  links         FamilyLink[] @relation("LinkFamily")
+  reviewedLinks FamilyLink[] @relation("LinkReviewer")
+  bookings      Booking[]
+}
+
+/// Server-side session. `id` is the SHA-256 hash of the random token stored in
+/// the httpOnly cookie, so a database leak does not leak usable sessions.
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One nursing home and its booking rules. Every rule is configurable by staff.
+model Facility {
+  id                    String @id @default(cuid())
+  name                  String
+  address               String
+  timezone              String @default("Asia/Ho_Chi_Minh")
+  slotMinutes           Int    @default(30)
+  slotCapacity          Int    @default(6)
+  maxVisitorsPerBooking Int    @default(3)
+  bookingWindowDays     Int    @default(14)
+  cancelCutoffMinutes   Int    @default(120)
+
+  openingHours OpeningHours[]
+  closures     Closure[]
+  residents    Resident[]
+  slots        Slot[]
+}
+
+/// A visiting window on one weekday, in minutes after local midnight.
+/// weekday: 0 = Sunday … 6 = Saturday (same as Date#getDay).
+model OpeningHours {
+  id          String @id @default(cuid())
+  facilityId  String
+  weekday     Int
+  startMinute Int
+  endMinute   Int
+
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, weekday])
+}
+
+/// A period when no visits are allowed (holiday, outbreak, …). [startsAt, endsAt)
+model Closure {
+  id         String   @id @default(cuid())
+  facilityId String
+  startsAt   DateTime
+  endsAt     DateTime
+  reason     String
+  createdAt  DateTime @default(now())
+
+  facility Facility @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+
+  @@index([facilityId, startsAt])
+}
+
+model Resident {
+  id         String   @id @default(cuid())
+  facilityId String
+  fullName   String
+  room       String
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  facility Facility     @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  links    FamilyLink[]
+  bookings Booking[]
+
+  @@index([facilityId])
+}
+
+/// A family member asks to be linked to a resident; staff approve or reject.
+model FamilyLink {
+  id           String     @id @default(cuid())
+  userId       String
+  residentId   String
+  relationship String
+  status       LinkStatus @default(PENDING)
+  reviewedById String?
+  reviewedAt   DateTime?
+  createdAt    DateTime   @default(now())
+
+  user       User     @relation("LinkFamily", fields: [userId], references: [id], onDelete: Cascade)
+  resident   Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  reviewedBy User?    @relation("LinkReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([userId, residentId])
+  @@index([status])
+}
+
+/// A concrete visiting slot. Rows are created lazily on the first booking.
+/// `bookedCount` is the number of visitors currently booked, and is only ever
+/// changed while the row is locked with SELECT … FOR UPDATE.
+model Slot {
+  id          String   @id @default(cuid())
+  facilityId  String
+  startsAt    DateTime
+  bookedCount Int      @default(0)
+
+  facility Facility  @relation(fields: [facilityId], references: [id], onDelete: Cascade)
+  bookings Booking[]
+
+  @@unique([facilityId, startsAt])
+}
+
+model Booking {
+  id           String        @id @default(cuid())
+  code         String        @unique
+  slotId       String
+  residentId   String
+  userId       String
+  visitorCount Int
+  status       BookingStatus @default(BOOKED)
+  cancelReason String?
+  createdAt    DateTime      @default(now())
+  cancelledAt  DateTime?
+  checkedInAt  DateTime?
+
+  slot     Slot     @relation(fields: [slotId], references: [id], onDelete: Cascade)
+  resident Resident @relation(fields: [residentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([slotId, status])
+  @@index([userId])
+  @@index([residentId])
+}
