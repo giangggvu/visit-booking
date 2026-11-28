@@ -1,4 +1,4 @@
-# Hẹn Thăm — nursing home visit booking
+# Hẹn Thăm - nursing home visit booking
 
 [![CI](https://github.com/giangggvu/visit-booking/actions/workflows/ci.yml/badge.svg)](https://github.com/giangggvu/visit-booking/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black)
@@ -50,7 +50,7 @@ The pure rule functions are in [`src/lib/booking/rules.ts`](src/lib/booking/rule
 
 | Rule                            | Default                                                                                                                  |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Visiting hours, per weekday     | 09:00–11:00 and 14:30–17:00                                                                                              |
+| Visiting hours, per weekday     | 09:00 - 11:00 and 14:30–17:00                                                                                              |
 | Slot length                     | 30 minutes (a slot must fit entirely inside a window)                                                                    |
 | Capacity per slot               | 6 visitors                                                                                                               |
 | Visitors per booking            | 1 to 3                                                                                                                   |
